@@ -98,7 +98,33 @@ def build_faster_rcnn(
     #    - config parameters for detection thresholds
     # 4. Replace the box predictor head for the correct number of classes
     # 5. Return the assembled model
-    raise NotImplementedError("build_faster_rcnn() not implemented")
+
+    cfg = config or DetectorConfig()
+
+    num_anchors = anchor_generator.num_anchors_per_location()[0]
+    rpn_head = rpn_head_factory(num_anchors)
+
+    model = FasterRCNN(
+        backbone=backbone.body,
+        num_classes=num_classes,
+        rpn_anchor_generator=anchor_generator,
+        rpn_head=rpn_head,
+        box_roi_pool=roi_pool,
+        rpn_pre_nms_top_n_train=cfg.rpn_pre_nms_top_n_train,
+        rpn_pre_nms_top_n_test=cfg.rpn_pre_nms_top_n_test,
+        rpn_post_nms_top_n_train=cfg.rpn_post_nms_top_n_train,
+        rpn_post_nms_top_n_test=cfg.rpn_post_nms_top_n_test,
+        rpn_nms_thresh=cfg.rpn_nms_thresh,
+        rpn_score_thresh=cfg.rpn_score_thresh,
+        box_score_thresh=cfg.box_score_thresh,
+        box_nms_thresh=cfg.box_nms_thresh,
+        box_detections_per_img=cfg.detections_per_img,
+    )
+
+    in_features = model.roi_heads.box_predictor.cls_score.in_features
+    model.roi_heads.box_predictor = FastRCNNPredictor(in_features, num_classes)
+
+    return model
     # =========================================================
 
 
